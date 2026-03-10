@@ -8,6 +8,7 @@ import '../../../core/api/api_provider.dart';
 import '../../../core/models/quote_detail.dart';
 import '../../../core/auth/roles_service.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/services/pdf_share_service.dart';
 import '../../../shared/widgets/error_retry.dart';
 
 class QuoteDetailScreen extends ConsumerWidget {
@@ -46,6 +47,7 @@ class _QuoteDetailView extends ConsumerStatefulWidget {
 
 class _QuoteDetailViewState extends ConsumerState<_QuoteDetailView> {
   bool _pdfLoading = false;
+  bool _shareLoading = false;
   bool _actionLoading = false;
 
   // ── helpers ──────────────────────────────────────────────
@@ -73,13 +75,17 @@ class _QuoteDetailViewState extends ConsumerState<_QuoteDetailView> {
 
   // ── PDF ──────────────────────────────────────────────────
 
+  Future<String?> _getPdfUrl() async {
+    final api = ref.read(apiClientProvider);
+    final response = await api.post('/quotes/${widget.quoteId}/pdf');
+    final data = response.data as Map<String, dynamic>;
+    return data['url'] as String? ?? data['pdfUrl'] as String?;
+  }
+
   Future<void> _downloadPdf() async {
     setState(() => _pdfLoading = true);
     try {
-      final api = ref.read(apiClientProvider);
-      final response = await api.post('/quotes/${widget.quoteId}/pdf');
-      final data = response.data as Map<String, dynamic>;
-      final url = data['url'] as String? ?? data['pdfUrl'] as String?;
+      final url = await _getPdfUrl();
       if (url != null) {
         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       } else {
@@ -89,6 +95,25 @@ class _QuoteDetailViewState extends ConsumerState<_QuoteDetailView> {
       _snack('Erreur: $e', error: true);
     } finally {
       if (mounted) setState(() => _pdfLoading = false);
+    }
+  }
+
+  Future<void> _sharePdf() async {
+    setState(() => _shareLoading = true);
+    try {
+      final url = await _getPdfUrl();
+      if (url == null) { _snack('URL du PDF introuvable', error: true); return; }
+      final number = widget.quote.number.replaceAll('/', '-');
+      if (!mounted) return;
+      await PdfShareService.shareFromUrl(
+        context,
+        pdfUrl: url,
+        fileName: 'Devis-$number.pdf',
+      );
+    } catch (e) {
+      _snack('Erreur: $e', error: true);
+    } finally {
+      if (mounted) setState(() => _shareLoading = false);
     }
   }
 
@@ -361,13 +386,29 @@ class _QuoteDetailViewState extends ConsumerState<_QuoteDetailView> {
 
                 const SizedBox(height: 24),
 
-                // ── PDF button ──────────────────────────────
-                _ActionButton(
-                  icon: Icons.picture_as_pdf_rounded,
-                  label: _pdfLoading ? 'Génération...' : 'Télécharger le PDF',
-                  color: const Color(0xFF722ED1),
-                  loading: _pdfLoading,
-                  onTap: _downloadPdf,
+                // ── PDF buttons ─────────────────────────────
+                Row(
+                  children: [
+                    Expanded(
+                      child: _ActionButton(
+                        icon: Icons.picture_as_pdf_rounded,
+                        label: _pdfLoading ? 'Génération...' : 'Télécharger',
+                        color: const Color(0xFF722ED1),
+                        loading: _pdfLoading,
+                        onTap: _downloadPdf,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _ActionButton(
+                        icon: Icons.share_rounded,
+                        label: _shareLoading ? 'Préparation...' : 'Partager',
+                        color: const Color(0xFF13C2C2),
+                        loading: _shareLoading,
+                        onTap: _sharePdf,
+                      ),
+                    ),
+                  ],
                 ),
 
                 // ── Manager actions ──────────────────────────

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../shared/services/pdf_share_service.dart';
 import '../data/invoice_repository.dart';
 import '../../../core/api/api_provider.dart';
 import '../../../core/auth/roles_service.dart';
@@ -45,15 +46,20 @@ class _InvoiceDetailView extends ConsumerStatefulWidget {
 
 class _InvoiceDetailViewState extends ConsumerState<_InvoiceDetailView> {
   bool _pdfLoading = false;
+  bool _shareLoading = false;
   bool _actionLoading = false;
+
+  Future<String?> _getPdfUrl() async {
+    final api = ref.read(apiClientProvider);
+    final response = await api.post('/invoices/${widget.invoiceId}/pdf');
+    final data = response.data as Map<String, dynamic>;
+    return data['url'] as String? ?? data['pdfUrl'] as String?;
+  }
 
   Future<void> _downloadPdf() async {
     setState(() => _pdfLoading = true);
     try {
-      final api = ref.read(apiClientProvider);
-      final response = await api.post('/invoices/${widget.invoiceId}/pdf');
-      final data = response.data as Map<String, dynamic>;
-      final url = data['url'] as String? ?? data['pdfUrl'] as String?;
+      final url = await _getPdfUrl();
       if (url != null) {
         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       } else {
@@ -63,6 +69,25 @@ class _InvoiceDetailViewState extends ConsumerState<_InvoiceDetailView> {
       _showError('Erreur: $e');
     } finally {
       if (mounted) setState(() => _pdfLoading = false);
+    }
+  }
+
+  Future<void> _sharePdf() async {
+    setState(() => _shareLoading = true);
+    try {
+      final url = await _getPdfUrl();
+      if (url == null) { _showError('URL du PDF introuvable'); return; }
+      final number = widget.invoice.number.replaceAll('/', '-');
+      if (!mounted) return;
+      await PdfShareService.shareFromUrl(
+        context,
+        pdfUrl: url,
+        fileName: 'Facture-$number.pdf',
+      );
+    } catch (e) {
+      _showError('Erreur: $e');
+    } finally {
+      if (mounted) setState(() => _shareLoading = false);
     }
   }
 
@@ -350,24 +375,49 @@ class _InvoiceDetailViewState extends ConsumerState<_InvoiceDetailView> {
 
                 const SizedBox(height: 24),
 
-                // PDF button
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton.icon(
-                    onPressed: _pdfLoading ? null : _downloadPdf,
-                    icon: _pdfLoading
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.picture_as_pdf_rounded),
-                    label: Text(_pdfLoading ? 'Génération...' : 'Télécharger le PDF',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF13C2C2),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                // PDF buttons
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 52,
+                        child: ElevatedButton.icon(
+                          onPressed: _pdfLoading ? null : _downloadPdf,
+                          icon: _pdfLoading
+                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                          label: Text(_pdfLoading ? '...' : 'Télécharger',
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF13C2C2),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: SizedBox(
+                        height: 52,
+                        child: ElevatedButton.icon(
+                          onPressed: _shareLoading ? null : _sharePdf,
+                          icon: _shareLoading
+                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : const Icon(Icons.share_rounded, size: 18),
+                          label: Text(_shareLoading ? '...' : 'Partager',
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF722ED1),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
 
                 const SizedBox(height: 8),

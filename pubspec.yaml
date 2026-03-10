@@ -36,6 +36,9 @@ dependencies:
   # Open URLs / PDF download
   url_launcher: ^6.3.0
 
+  # Share PDF / native share sheet
+  share_plus: ^10.0.0
+
   # Excel import
   file_picker: ^8.0.0
   excel: ^4.0.6
