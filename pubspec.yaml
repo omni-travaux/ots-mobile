@@ -1,0 +1,52 @@
+name: ots_mobile
+description: OTS ERP Mobile — Omni Travaux
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.5 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Navigation
+  go_router: ^17.1.0
+
+  # HTTP & API
+  dio: ^5.4.0
+
+  # Auth (token storage)
+  flutter_secure_storage: ^10.0.0
+
+  # State management
+  flutter_riverpod: ^3.2.1
+
+  # UI
+  cupertino_icons: ^1.0.2
+  google_fonts: ^8.0.2
+
+  # Image picker (expense receipts)
+  image_picker: ^1.0.7
+
+  # PDF viewer
+  flutter_pdfview: ^1.3.2
+
+  # Open URLs / PDF download
+  url_launcher: ^6.3.0
+
+  # Utils
+  intl: ^0.20.2
+  cached_network_image: ^3.3.1
+  shared_preferences: ^2.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
