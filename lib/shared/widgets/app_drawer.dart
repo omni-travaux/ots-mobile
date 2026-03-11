@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/auth/auth_notifier.dart';
 import '../../core/auth/auth_provider.dart';
+import '../../features/notifications/data/notification_repository.dart';
 
 final _drawerUsernameProvider = FutureProvider<String?>((ref) async {
   return ref.read(authServiceProvider).getUsername();
@@ -17,6 +18,8 @@ class AppDrawer extends ConsumerWidget {
     final username = usernameAsync.value ?? '—';
     final initial =
         username.isNotEmpty && username != '—' ? username[0].toUpperCase() : 'O';
+    final unreadAsync = ref.watch(unreadCountProvider);
+    final unreadCount = unreadAsync.value ?? 0;
 
     final navItems = [
       (icon: Icons.dashboard_rounded, label: 'Accueil', path: '/'),
@@ -169,6 +172,67 @@ class AppDrawer extends ConsumerWidget {
               ),
             );
           }),
+
+          // Notifications item
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: ListTile(
+              leading: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    Icons.notifications_rounded,
+                    color: GoRouterState.of(context).matchedLocation == '/notifications'
+                        ? const Color(0xFF1677FF)
+                        : const Color(0xFF5A6A7E),
+                    size: 22,
+                  ),
+                  if (unreadCount > 0)
+                    Positioned(
+                      right: -4,
+                      top: -4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF4D4F),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          unreadCount > 99 ? '99+' : '$unreadCount',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              title: Text(
+                'Notifications',
+                style: TextStyle(
+                  color: GoRouterState.of(context).matchedLocation == '/notifications'
+                      ? const Color(0xFF1677FF)
+                      : const Color(0xFF0A1628),
+                  fontWeight: GoRouterState.of(context).matchedLocation == '/notifications'
+                      ? FontWeight.w700
+                      : FontWeight.normal,
+                  fontSize: 14,
+                ),
+              ),
+              tileColor: GoRouterState.of(context).matchedLocation == '/notifications'
+                  ? const Color(0xFFE6F4FF)
+                  : null,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              horizontalTitleGap: 12,
+              onTap: () {
+                final router = GoRouter.of(context);
+                Navigator.of(context).pop();
+                router.go('/notifications');
+              },
+            ),
+          ),
 
           ]),
             ),

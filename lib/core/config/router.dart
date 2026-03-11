@@ -14,6 +14,7 @@ import '../../features/invoices/presentation/invoice_detail_screen.dart';
 import '../../features/expenses/presentation/expenses_screen.dart';
 import '../../features/expenses/presentation/add_expense_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final isLoggedIn = ref.watch(authNotifierProvider);
@@ -56,6 +57,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: '/expenses', builder: (_, __) => const ExpensesScreen()),
           GoRoute(path: '/expenses/add', builder: (_, __) => const AddExpenseScreen()),
+          GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
         ],
       ),
     ],

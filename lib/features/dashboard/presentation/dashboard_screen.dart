@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/api/api_provider.dart';
-import '../../../core/auth/auth_service.dart';
-import '../../../core/auth/auth_provider.dart';
+import '../../../core/auth/jwt_service.dart';
 import '../../../shared/widgets/app_drawer.dart';
 
 final dashboardProvider = FutureProvider<Map<String, dynamic>>((ref) async {
@@ -16,18 +15,14 @@ final dashboardProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   }
 });
 
-final _usernameProvider = FutureProvider<String?>((ref) async {
-  return ref.read(authServiceProvider).getUsername();
-});
-
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final metrics = ref.watch(dashboardProvider);
-    final usernameAsync = ref.watch(_usernameProvider);
-    final username = usernameAsync.value ?? '';
+    final userAsync = ref.watch(userInfoProvider);
+    final greetingName = userAsync.value?.greetingName ?? '';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF0F4F8),
@@ -81,7 +76,7 @@ class DashboardScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Bonjour${username.isNotEmpty ? ", $username" : ""} \u{1F44B}',
+                          'Bonjour${greetingName.isNotEmpty ? ", $greetingName" : ""} \u{1F44B}',
                           style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 4),
