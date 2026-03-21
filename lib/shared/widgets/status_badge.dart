@@ -33,6 +33,9 @@ class StatusBadge extends StatelessWidget {
         'IN_PROGRESS' => ('En cours', Colors.blue),
         'COMPLETED' => ('Terminé', Colors.green),
         'ON_HOLD' => ('En pause', Colors.orange),
+        'OPEN' => ('Ouvert', Colors.blue),
+        'RESOLVED' => ('Résolu', Colors.green),
+        'CLOSED' => ('Fermé', Colors.grey),
         _ => (status, Colors.grey),
       };
 }

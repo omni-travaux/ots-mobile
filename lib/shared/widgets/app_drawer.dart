@@ -27,6 +27,7 @@ class AppDrawer extends ConsumerWidget {
       (icon: Icons.description_rounded, label: 'Devis', path: '/quotes'),
       (icon: Icons.receipt_long_rounded, label: 'Factures', path: '/invoices'),
       (icon: Icons.payments_rounded, label: 'Dépenses', path: '/expenses'),
+      (icon: Icons.support_agent_rounded, label: 'Support', path: '/tickets'),
     ];
 
     return Drawer(

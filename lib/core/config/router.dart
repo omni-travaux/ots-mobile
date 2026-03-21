@@ -15,6 +15,9 @@ import '../../features/expenses/presentation/expenses_screen.dart';
 import '../../features/expenses/presentation/add_expense_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/tickets/presentation/tickets_screen.dart';
+import '../../features/tickets/presentation/ticket_detail_screen.dart';
+import '../../features/tickets/presentation/create_ticket_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final isLoggedIn = ref.watch(authNotifierProvider);
@@ -58,6 +61,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/expenses', builder: (_, __) => const ExpensesScreen()),
           GoRoute(path: '/expenses/add', builder: (_, __) => const AddExpenseScreen()),
           GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
+          GoRoute(path: '/tickets', builder: (_, __) => const TicketsScreen()),
+          GoRoute(path: '/tickets/new', builder: (_, __) => const CreateTicketScreen()),
+          GoRoute(
+            path: '/tickets/:id',
+            builder: (_, state) => TicketDetailScreen(
+              ticketId: int.parse(state.pathParameters['id']!),
+            ),
+          ),
         ],
       ),
     ],
