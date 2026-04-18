@@ -7,6 +7,24 @@ import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/widgets/error_retry.dart';
 import '../../../shared/widgets/app_drawer.dart';
 
+const _allStatuses = ['DRAFT', 'SENT', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'CANCELLED'];
+const _statusLabels = {
+  'DRAFT': 'Brouillon',
+  'SENT': 'Envoyée',
+  'PARTIALLY_PAID': 'Part. payée',
+  'PAID': 'Payée',
+  'OVERDUE': 'En retard',
+  'CANCELLED': 'Annulée',
+};
+const _statusColors = {
+  'DRAFT': Color(0xFF8A9BB0),
+  'SENT': Color(0xFF1677FF),
+  'PARTIALLY_PAID': Color(0xFFFA8C16),
+  'PAID': Color(0xFF52C41A),
+  'OVERDUE': Color(0xFFFF4D4F),
+  'CANCELLED': Color(0xFFD9D9D9),
+};
+
 class InvoicesScreen extends ConsumerStatefulWidget {
   const InvoicesScreen({super.key});
 
@@ -16,6 +34,7 @@ class InvoicesScreen extends ConsumerStatefulWidget {
 
 class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
   String _search = '';
+  String? _selectedStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -34,24 +53,49 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
             elevation: 0,
             title: const Text('Factures', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
             bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(64),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: TextField(
-                  onChanged: (v) => setState(() => _search = v.toLowerCase()),
-                  decoration: InputDecoration(
-                    hintText: 'Rechercher une facture...',
-                    hintStyle: const TextStyle(color: Color(0xFF8A9BB0)),
-                    prefixIcon: const Icon(Icons.search, color: Color(0xFF8A9BB0), size: 20),
-                    filled: true,
-                    fillColor: const Color(0xFFF0F4F8),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
+              preferredSize: const Size.fromHeight(116),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: TextField(
+                      onChanged: (v) => setState(() => _search = v.toLowerCase()),
+                      decoration: InputDecoration(
+                        hintText: 'Rechercher une facture...',
+                        hintStyle: const TextStyle(color: Color(0xFF8A9BB0)),
+                        prefixIcon: const Icon(Icons.search, color: Color(0xFF8A9BB0), size: 20),
+                        filled: true,
+                        fillColor: const Color(0xFFF0F4F8),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      ),
                     ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
-                ),
+                  SizedBox(
+                    height: 44,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      children: [
+                        _StatusChip(
+                          label: 'Tous',
+                          selected: _selectedStatus == null,
+                          color: const Color(0xFF1677FF),
+                          onTap: () => setState(() => _selectedStatus = null),
+                        ),
+                        ..._allStatuses.map((s) => _StatusChip(
+                          label: _statusLabels[s] ?? s,
+                          selected: _selectedStatus == s,
+                          color: _statusColors[s] ?? const Color(0xFF8A9BB0),
+                          onTap: () => setState(() => _selectedStatus = _selectedStatus == s ? null : s),
+                        )),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -63,11 +107,13 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
             onRetry: () => ref.invalidate(invoicesProvider),
           ),
           data: (list) {
-            final filtered = _search.isEmpty
-                ? list
-                : list.where((inv) =>
-                    inv.number.toLowerCase().contains(_search) ||
-                    inv.clientName.toLowerCase().contains(_search)).toList();
+            final filtered = list.where((inv) {
+              final matchesSearch = _search.isEmpty ||
+                  inv.number.toLowerCase().contains(_search) ||
+                  inv.clientName.toLowerCase().contains(_search);
+              final matchesStatus = _selectedStatus == null || inv.status == _selectedStatus;
+              return matchesSearch && matchesStatus;
+            }).toList();
 
             return RefreshIndicator(
               onRefresh: () => ref.refresh(invoicesProvider.future),
@@ -86,7 +132,7 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            _search.isEmpty ? 'Aucune facture' : 'Aucun résultat',
+                            (_search.isEmpty && _selectedStatus == null) ? 'Aucune facture' : 'Aucun résultat',
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF0A1628)),
                           ),
                         ],
@@ -103,6 +149,42 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
       ),
     );
   }
+}
+
+class _StatusChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _StatusChip({
+    required this.label,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.only(right: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: selected ? color : Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: selected ? color : const Color(0xFFE0E7EF)),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : const Color(0xFF64748B),
+            ),
+          ),
+        ),
+      );
 }
 
 class _InvoiceCard extends StatelessWidget {
